@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>같이읽기 — 소리로 따라 읽는 읽기 도우미</title>
+<style>
+  :root{
+    --bg:#fbfaf7; --fg:#1b1b1b; --muted:#5c5c5c; --line:#d9d5cc;
+    --accent:#0b6b4f; --accent-soft:#e6f2ec; --mark:#ffe08a;
+    --font-scale:1; --line-height:1.9; --letter:0.01em; --maxw:46rem;
+    --font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  }
+  html[data-contrast="high"]{ --bg:#ffffff; --fg:#000000; --muted:#000000; --line:#000000; --accent:#000000; --accent-soft:#ffff00; --mark:#ffff00;}
+  html[data-theme="dark"]{ --bg:#14161a; --fg:#f1f1f1; --muted:#b9b9b9; --line:#3a3f47; --accent:#7fd1b0; --accent-soft:#1d2a26; --mark:#7a5d00;}
+  html[data-font="serif"]{ --font-family:"Nanum Myeongjo","Apple SD Gothic Neo",serif;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font-family);
+       font-size:calc(1rem * var(--font-scale));line-height:var(--line-height);letter-spacing:var(--letter);}
+  a{color:var(--accent)}
+  .skip{position:absolute;left:-9999px}
+  .skip:focus{left:1rem;top:1rem;background:var(--accent);color:#fff;padding:.6rem 1rem;border-radius:.5rem;z-index:50}
+  header{border-bottom:1px solid var(--line);padding:1rem 1.25rem;display:flex;gap:1rem;align-items:center;flex-wrap:wrap}
+  header h1{font-size:1.15em;margin:0}
+  header p{margin:0;color:var(--muted);font-size:.85em}
+  main{max-width:var(--maxw);margin:0 auto;padding:1.25rem}
+  .panel{border:1px solid var(--line);border-radius:.9rem;padding:1rem;margin-bottom:1rem;background:var(--bg)}
+  .row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+  button{font:inherit;padding:.55rem .9rem;border-radius:.6rem;border:1px solid var(--line);
+         background:var(--bg);color:var(--fg);cursor:pointer;min-height:44px}
+  button:hover{background:var(--accent-soft)}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+  textarea{width:100%;min-height:7.5rem;font:inherit;padding:.8rem;border-radius:.6rem;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+  label{font-size:.86em;color:var(--muted)}
+  input[type=range]{width:9rem}
+  .toolbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:.75rem}
+  .field{display:flex;flex-direction:column;gap:.25rem}
+  .reading{border:1px solid var(--line);border-radius:.9rem;padding:1.4rem;min-height:12rem;position:relative}
+  #text{white-space:pre-wrap}
+  .w{cursor:pointer;border-radius:.25rem;padding:.05em .08em}
+  .w:hover{background:var(--accent-soft)}
+  .w.current{background:var(--mark);box-shadow:0 0 0 2px var(--mark)}
+  .w.said{color:var(--muted)}
+  .focusline{background:linear-gradient(transparent 46%, var(--accent-soft) 46%, var(--accent-soft) 54%, transparent 54%)}
+  .status{font-size:.85em;color:var(--muted);margin-top:.5rem}
+  .progress{height:.5rem;background:var(--line);border-radius:99px;overflow:hidden;margin-top:.6rem}
+  .progress > div{height:100%;background:var(--accent);width:0%}
+  .gloss{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.6rem}
+  .gloss button{font-size:.82em;padding:.3rem .6rem}
+  dialog{border:1px solid var(--line);border-radius:.8rem;max-width:32rem;padding:1.2rem;background:var(--bg);color:var(--fg)}
+  dialog::backdrop{background:rgba(0,0,0,.35)}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:.75rem}
+  .card{border:1px solid var(--line);border-radius:.8rem;padding:.9rem}
+  .card h3{margin:.1rem 0 .4rem;font-size:1em}
+  .card p{margin:0;color:var(--muted);font-size:.88em}
+  .kbd{font-family:ui-monospace,monospace;border:1px solid var(--line);border-radius:.35rem;padding:.05rem .35rem;font-size:.85em}
+  @media print{
+    header .row, .panel.controls, .panel.input, dialog{display:none!important}
+    body{--font-scale:1.25;--line-height:2.1}
+    .reading{border:0;padding:0}
+  }
+  @media (prefers-reduced-motion: reduce){ *{transition:none!important;animation:none!important} }
+</style>
+</head>
+<body>
+<a class="skip" href="#reader">본문으로 바로 가기</a>
+
+<header>
+  <div>
+    <h1>같이읽기</h1>
+    <p>글을 소리로 따라 읽고, 모르는 낱말을 그 자리에서 확인하는 읽기 도우미</p>
+  </div>
+  <div class="row" style="margin-left:auto">
+    <button id="btn-contrast" aria-pressed="false">고대비</button>
+    <button id="btn-dark" aria-pressed="false">어두운 화면</button>
+    <button id="btn-print">큰 글씨로 인쇄</button>
+  </div>
+</header>
+
+<main>
+  <section class="panel input" aria-labelledby="input-h">
+    <h2 id="input-h" style="font-size:1em;margin:.1rem 0 .6rem">1. 읽을 글 넣기</h2>
+    <label for="source">글을 붙여넣거나 아래 예시를 고르세요. 입력한 글은 서버로 전송되지 않고 이 기기에만 저장됩니다.</label>
+    <textarea id="source" aria-describedby="source-help" placeholder="여기에 읽을 글을 붙여넣으세요."></textarea>
+    <p id="source-help" class="status">인터넷이 끊겨도 이미 연 화면은 그대로 쓸 수 있습니다.</p>
+    <div class="row" style="margin-top:.6rem">
+      <button class="primary" id="btn-load">이 글로 읽기</button>
+      <button data-sample="0">예시 · 초등 사회</button>
+      <button data-sample="1">예시 · 중학 과학</button>
+      <button data-sample="2">예시 · 한국사</button>
+      <button id="btn-clear">지우기</button>
+    </div>
+  </section>
+
+  <section class="panel controls" aria-labelledby="ctrl-h">
+    <h2 id="ctrl-h" style="font-size:1em;margin:.1rem 0 .6rem">2. 읽기 편하게 맞추기</h2>
+    <div class="toolbar">
+      <div class="field">
+        <label for="scale">글자 크기 <output id="scale-out">100%</output></label>
+        <input id="scale" type="range" min="90" max="220" step="10" value="100" aria-describedby="scale-out">
+      </div>
+      <div class="field">
+        <label for="lh">줄 간격 <output id="lh-out">1.9</output></label>
+        <input id="lh" type="range" min="15" max="30" step="1" value="19" aria-describedby="lh-out">
+      </div>
+      <div class="field">
+        <label for="ls">글자 사이 <output id="ls-out">0.01em</output></label>
+        <input id="ls" type="range" min="0" max="12" step="1" value="1" aria-describedby="ls-out">
+      </div>
+      <div class="field">
+        <label for="speed">읽는 속도 <output id="speed-out">보통</output></label>
+        <input id="speed" type="range" min="6" max="14" step="1" value="9" aria-describedby="speed-out">
+      </div>
+      <div class="field">
+        <label>글꼴</label>
+        <div class="row">
+          <button id="btn-sans" aria-pressed="true">고딕</button>
+          <button id="btn-serif" aria-pressed="false">명조</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>읽기 도움</label>
+        <div class="row">
+          <button id="btn-focus" aria-pressed="false">한 줄 강조</button>
+          <button id="btn-said" aria-pressed="false">읽은 곳 흐리게</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="reader-h">
+    <div class="row" style="justify-content:space-between">
+      <h2 id="reader-h" style="font-size:1em;margin:.1rem 0">3. 같이 읽기</h2>
+      <div class="row">
+        <button class="primary" id="btn-play" aria-keyshortcuts="Space">▶ 소리로 읽기</button>
+        <button id="btn-prev" aria-label="이전 문장">◀ 이전 문장</button>
+        <button id="btn-next" aria-label="다음 문장">다음 문장 ▶</button>
+      </div>
+    </div>
+    <div class="reading" id="reader" tabindex="0" aria-live="polite" aria-describedby="read-help">
+      <p id="text">예시 글을 고르거나 읽을 글을 붙여넣고 <strong>이 글로 읽기</strong>를 눌러 주세요.</p>
+    </div>
+    <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bar"><div></div></div>
+    <p class="status" id="read-help">낱말을 누르면 음절로 나누어 보여 주고 그 낱말만 읽어 줍니다. <span class="kbd">Space</span> 재생·멈춤, <span class="kbd">←</span> <span class="kbd">→</span> 문장 이동.</p>
+    <div class="gloss" id="gloss" aria-label="어려운 낱말"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="why-h">
+    <h2 id="why-h" style="font-size:1em;margin:.1rem 0 .6rem">이 도구가 여는 문</h2>
+    <div class="card-grid">
+      <div class="card"><h3>읽기 어려움</h3><p>글자를 크게, 줄을 넓게, 읽는 곳을 표시해 눈이 줄을 놓치지 않게 합니다. 난독 경험이 있는 학습자에게 필요한 조정입니다.</p></div>
+      <div class="card"><h3>소리로 듣기</h3><p>기기에 내장된 음성 합성을 써서 문장 단위로 읽어 줍니다. 별도 앱이나 결제가 필요 없습니다.</p></div>
+      <div class="card"><h3>낮은 사양·끊긴 연결</h3><p>모든 화면이 한 파일에서 동작하고 바깥 자원을 불러오지 않습니다. 오래된 휴대폰에서도 열리고, 한 번 열면 오프라인에서도 읽힙니다.</p></div>
+      <div class="card"><h3>키보드·화면 읽기</h3><p>모든 조작을 키보드로 할 수 있고, 상태 변화는 화면 읽기 프로그램에 알립니다.</p></div>
+    </div>
+  </section>
+</main>
+
+<dialog id="word-dialog" aria-labelledby="word-title">
+  <h2 id="word-title" style="margin:.1rem 0 .5rem;font-size:1.05em">낱말 살펴보기</h2>
+  <p id="word-body" style="margin:.2rem 0 .8rem"></p>
+  <div class="row"><button class="primary" id="word-say">다시 듣기</button><button id="word-close">닫기</button></div>
+</dialog>
+
+<script>
+(function(){
+  "use strict";
+  const SAMPLES = [
+    {title:"초등 사회 · 우리 동네의 공공기관", text:"우리 동네에는 여러 공공기관이 있습니다. 우체국은 편지를 보내고 받는 일을 합니다. 도서관은 책을 빌려 주고, 조용히 공부할 자리를 마련해 줍니다. 보건소는 아픈 사람을 돌보고 예방 접종을 안내합니다. 이런 기관은 이익을 위해 일하지 않고, 사람들이 함께 살아가도록 돕습니다. 그래서 공공기관이 하는 일을 알면 우리 동네를 더 잘 이해할 수 있습니다."},
+    {title:"중학 과학 · 물의 상태 변화", text:"물은 온도에 따라 모습을 바꿉니다. 얼음은 열을 받으면 녹아 물이 됩니다. 물은 더 많은 열을 받으면 수증기로 변합니다. 이때 열은 물체의 온도를 높이는 데 쓰이기도 하고, 상태를 바꾸는 데 쓰이기도 합니다. 상태가 바뀌는 동안 온도가 일정하게 유지되는 까닭은 받은 열이 입자 사이의 결합을 끊는 데 쓰이기 때문입니다."},
+    {title:"한국사 · 조선의 기록 문화", text:"조선은 기록을 중요하게 여긴 나라였습니다. 왕의 하루와 나라의 큰일은 사관이 적어 남겼고, 그 기록은 후대에 이어졌습니다. 세종은 백성이 글을 읽지 못해 억울한 일을 겪는 것을 안타깝게 여겨 새로운 글자를 만들었습니다. 기록과 글자는 사람이 자기 생각을 남기고 다른 사람과 나누는 가장 오래된 방법입니다."}
+  ];
+  const GLOSSARY = {
+    "공공기관":"국가나 지방자치단체가 세운, 이익보다 공공의 이익을 위해 일하는 기관",
+    "예방":"병이나 사고가 생기기 전에 미리 막는 일",
+    "수증기":"물이 기체로 변한 것. 눈에 보이지 않음",
+    "입자":"물질을 이루는 아주 작은 알갱이",
+    "결합":"두 가지 이상이 서로 붙어 하나가 되는 것",
+    "사관":"조선 시대에 왕의 말과 행동을 기록하던 관리",
+    "억울":"잘못이 없는데도 불이익을 받아 속상함",
+    "안타깝다":"딱하게 여겨 마음이 아픔",
+    "공공":"사회 전체가 함께 쓰고 누리는 것"
+  };
+
+  const els = {
+    source: document.getElementById('source'),
+    text: document.getElementById('text'),
+    reader: document.getElementById('reader'),
+    play: document.getElementById('btn-play'),
+    prev: document.getElementById('btn-prev'),
+    next: document.getElementById('btn-next'),
+    bar: document.getElementById('bar'),
+    gloss: document.getElementById('gloss'),
+    dlg: document.getElementById('word-dialog'),
+    dlgBody: document.getElementById('word-body'),
+    dlgSay: document.getElementById('word-say')
+  };
+
+  const state = { sentences:[], si:0, words:[], wi:0, playing:false, utter:null, lastWord:null };
+  const KEY = 'gachi-reading-v1';
+
+  function save(){
+    try{
+      localStorage.setItem(KEY, JSON.stringify({src: els.source.value, si:state.si, wi:state.wi}));
+    }catch(e){ /* private mode */ }
+  }
+  function load(){
+    try{
+      const raw = localStorage.getItem(KEY);
+      if(!raw) return;
+      const d = JSON.parse(raw);
+      if(d && typeof d.src === 'string' && d.src.trim()){
+        els.source.value = d.src;
+        build(d.src, d.si||0, d.wi||0);
+      }
+    }catch(e){}
+  }
+
+  function splitSentences(t){
+    return (t.replace(/\s+/g,' ').match(/[^.!?。？！]+[.!?。？！]?/g) || [])
+      .map(s=>s.trim()).filter(Boolean);
+  }
+
+  function build(raw, si=0, wi=0){
+    const text = (raw||'').trim();
+    if(!text){ return; }
+    state.sentences = splitSentences(text);
+    state.si = Math.min(si, Math.max(0, state.sentences.length-1));
+    render();
+    highlight(state.si, wi, false);
+    save();
+  }
+
+  function render(){
+    els.text.innerHTML = state.sentences.map((s, i)=>{
+      const words = s.split(' ').map(w=>`<span class="w" data-s="${i}">${escapeHtml(w)}</span>`).join(' ');
+      return `<span class="sent" data-i="${i}">${words}</span>`;
+    }).join(' ');
+    els.text.querySelectorAll('.w').forEach(span=>{
+      span.addEventListener('click', ()=>openWord(span));
+    });
+    updateGloss();
+    updateBar();
+  }
+
+  function escapeHtml(s){
+    return s.replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function updateBar(){
+    const n = state.sentences.length;
+    const pct = n? Math.round(((state.si)/n)*100) : 0;
+    els.bar.querySelector('div').style.width = pct+'%';
+    els.bar.setAttribute('aria-valuenow', String(pct));
+  }
+
+  function highlight(si, wi, scroll=true){
+    els.text.querySelectorAll('.w.current').forEach(e=>e.classList.remove('current'));
+    const sent = els.text.querySelector(`.sent[data-i="${si}"]`);
+    if(!sent) return;
+    const words = sent.querySelectorAll('.w');
+    const target = words[Math.min(wi, words.length-1)];
+    if(target){
+      target.classList.add('current');
+      if(scroll) target.scrollIntoView({block:'center', behavior:'smooth'});
+      if(document.getElementById('btn-focus').getAttribute('aria-pressed')==='true'){
+        words.forEach(w=>w.classList.remove('focusline'));
+        target.classList.add('focusline');
+      }
+    }
+    updateBar();
+  }
+
+  function markSaid(){
+    if(document.getElementById('btn-said').getAttribute('aria-pressed')!=='true') return;
+    els.text.querySelectorAll('.w').forEach(w=>{
+      const s = Number(w.dataset.s);
+      if(s < state.si) w.classList.add('said');
+    });
+  }
+
+  function speakCurrent(){
+    if(!('speechSynthesis' in window)){
+      els.play.textContent = '이 브라우저는 소리 읽기를 지원하지 않습니다';
+      els.play.disabled = true; return;
+    }
+    const s = state.sentences[state.si];
+    if(!s){ stop(); return; }
+    const u = new SpeechSynthesisUtterance(s);
+    u.lang = 'ko-KR';
+    u.rate = Number(document.getElementById('speed').value)/10;
+    u.onboundary = (ev)=>{
+      if(ev.name !== 'word') return;
+      const before = s.slice(0, ev.charIndex);
+      const wi = before.trim() ? before.trim().split(/\s+/).length : 0;
+      state.wi = wi; highlight(state.si, wi, true);
+    };
+    u.onend = ()=>{
+      if(!state.playing) return;
+      markSaid();
+      if(state.si + 1 < state.sentences.length){
+        state.si++; state.wi = 0; highlight(state.si, 0, true); save();
+        speakCurrent();
+      }else{
+        state.playing = false; els.play.textContent = '▶ 처음부터 읽기';
+        state.si = 0; state.wi = 0; highlight(0,0,true); save();
+      }
+    };
+    u.onerror = ()=>{ state.playing=false; els.play.textContent='▶ 소리로 읽기'; };
+    state.utter = u;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(u);
+  }
+
+  function play(){
+    if(!state.sentences.length){ els.source.focus(); return; }
+    if(!('speechSynthesis' in window)){ speakCurrent(); return; }
+    state.playing = true;
+    els.play.textContent = '❚❚ 멈춤';
+    window.speechSynthesis.cancel();
+    speakCurrent();
+  }
+  function stop(){
+    state.playing = false;
+    els.play.textContent = '▶ 소리로 읽기';
+    if('speechSynthesis' in window) window.speechSynthesis.cancel();
+  }
+
+  function move(delta){
+    const n = state.sentences.length; if(!n) return;
+    state.si = Math.min(n-1, Math.max(0, state.si + delta));
+    state.wi = 0;
+    highlight(state.si, 0, true);
+    save();
+    if(state.playing){ window.speechSynthesis.cancel(); speakCurrent(); }
+  }
+
+  function openWord(span){
+    const raw = span.textContent;
+    const clean = raw.replace(/[^\uAC00-\uD7A3]/g,'');
+    if(!clean) return;
+    const syl = clean.split('').join(' · ');
+    let extra = '';
+    const key = Object.keys(GLOSSARY).find(k=> clean.startsWith(k) || k.startsWith(clean));
+    if(key) extra = `<br><strong>뜻</strong> ${escapeHtml(GLOSSARY[key])}`;
+    els.dlgBody.innerHTML = `<strong>${escapeHtml(raw)}</strong><br>음절 · ${escapeHtml(syl)}${extra}`;
+    state.lastWord = clean;
+    els.dlg.showModal();
+    say(clean);
+  }
+  function say(txt){
+    if(!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(txt);
+    u.lang = 'ko-KR';
+    u.rate = Math.max(0.6, Number(document.getElementById('speed').value)/12);
+    window.speechSynthesis.speak(u);
+  }
+
+  function updateGloss(){
+    const text = state.sentences.join(' ');
+    const found = Object.keys(GLOSSARY).filter(k=> text.includes(k)).slice(0,8);
+    els.gloss.innerHTML = found.map(k=>`<button data-k="${escapeHtml(k)}">${escapeHtml(k)} · ${escapeHtml(GLOSSARY[k])}</button>`).join('');
+    els.gloss.querySelectorAll('button').forEach(b=>{
+      b.addEventListener('click', ()=>{ els.dlgBody.innerHTML = `<strong>${escapeHtml(b.dataset.k)}</strong><br>${escapeHtml(GLOSSARY[b.dataset.k])}`; state.lastWord=b.dataset.k; els.dlg.showModal(); say(b.dataset.k); });
+    });
+  }
+
+  // controls
+  document.getElementById('btn-load').addEventListener('click', ()=>{
+    stop(); build(els.source.value, 0, 0);
+    els.reader.focus();
+  });
+  document.querySelectorAll('[data-sample]').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      const s = SAMPLES[Number(b.dataset.sample)];
+      els.source.value = `${s.title}\n\n${s.text}`.replace(/^.*\n\n/,'');
+      els.source.value = s.text;
+      stop(); build(els.source.value, 0, 0);
+      els.reader.focus();
+    });
+  });
+  document.getElementById('btn-clear').addEventListener('click', ()=>{
+    stop(); els.source.value=''; els.text.textContent='읽을 글을 붙여넣고 [이 글로 읽기]를 눌러 주세요.';
+    state.sentences=[]; state.si=0; els.gloss.innerHTML=''; updateBar(); save();
+  });
+  els.play.addEventListener('click', ()=> state.playing ? stop() : play());
+  els.next.addEventListener('click', ()=> move(1));
+  els.prev.addEventListener('click', ()=> move(-1));
+
+  const scale = document.getElementById('scale'), lh = document.getElementById('lh'), ls = document.getElementById('ls'), speed = document.getElementById('speed');
+  scale.addEventListener('input', ()=>{
+    document.documentElement.style.setProperty('--font-scale', scale.value/100);
+    document.getElementById('scale-out').textContent = scale.value+'%';
+  });
+  lh.addEventListener('input', ()=>{
+    document.documentElement.style.setProperty('--line-height', (lh.value/10).toFixed(1));
+    document.getElementById('lh-out').textContent = (lh.value/10).toFixed(1);
+  });
+  ls.addEventListener('input', ()=>{
+    document.documentElement.style.setProperty('--letter', (ls.value/100)+'em');
+    document.getElementById('ls-out').textContent = (ls.value/100)+'em';
+  });
+  speed.addEventListener('input', ()=>{
+    const v = Number(speed.value);
+    document.getElementById('speed-out').textContent = v<=7?'느리게':(v>=12?'빠르게':'보통');
+  });
+
+  document.getElementById('btn-sans').addEventListener('click', (e)=>{
+    document.documentElement.dataset.font='sans';
+    e.target.setAttribute('aria-pressed','true');
+    document.getElementById('btn-serif').setAttribute('aria-pressed','false');
+  });
+  document.getElementById('btn-serif').addEventListener('click', (e)=>{
+    document.documentElement.dataset.font='serif';
+    e.target.setAttribute('aria-pressed','true');
+    document.getElementById('btn-sans').setAttribute('aria-pressed','false');
+  });
+  document.getElementById('btn-contrast').addEventListener('click', (e)=>{
+    const on = document.documentElement.dataset.contrast!=='high';
+    document.documentElement.dataset.contrast = on?'high':'normal';
+    e.target.setAttribute('aria-pressed', String(on));
+  });
+  document.getElementById('btn-dark').addEventListener('click', (e)=>{
+    const on = document.documentElement.dataset.theme!=='dark';
+    document.documentElement.dataset.theme = on?'dark':'light';
+    e.target.setAttribute('aria-pressed', String(on));
+  });
+  document.getElementById('btn-focus').addEventListener('click', (e)=>{
+    const on = e.target.getAttribute('aria-pressed')!=='true';
+    e.target.setAttribute('aria-pressed', String(on));
+    els.text.querySelectorAll('.focusline').forEach(w=>w.classList.remove('focusline'));
+    if(on) highlight(state.si, state.wi, false);
+  });
+  document.getElementById('btn-said').addEventListener('click', (e)=>{
+    const on = e.target.getAttribute('aria-pressed')!=='true';
+    e.target.setAttribute('aria-pressed', String(on));
+    if(!on) els.text.querySelectorAll('.said').forEach(w=>w.classList.remove('said'));
+    else markSaid();
+  });
+  document.getElementById('btn-print').addEventListener('click', ()=> window.print());
+
+  document.getElementById('word-close').addEventListener('click', ()=> els.dlg.close());
+  els.dlgSay.addEventListener('click', ()=> { if(state.lastWord) say(state.lastWord); });
+
+  document.addEventListener('keydown', (e)=>{
+    const tag = (document.activeElement && document.activeElement.tagName) || '';
+    if(tag === 'TEXTAREA' || tag === 'INPUT' || els.dlg.open) return;
+    if(e.code === 'Space'){ e.preventDefault(); state.playing?stop():play(); }
+    if(e.code === 'ArrowRight'){ e.preventDefault(); move(1); }
+    if(e.code === 'ArrowLeft'){ e.preventDefault(); move(-1); }
+  });
+
+  window.addEventListener('beforeunload', stop);
+  load();
+})();
+</script>
+</body>
+</html>
