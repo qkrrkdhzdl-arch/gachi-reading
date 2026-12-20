@@ -153,8 +153,8 @@
       <h2 id="reader-h" style="font-size:1em;margin:.1rem 0" data-i18n="h.reader">3. 같이 읽기</h2>
       <div class="row">
         <button class="primary" id="btn-play" aria-keyshortcuts="Space" data-i18n="btn.play">▶ 소리로 읽기</button>
-        <button id="btn-prev" aria-label="이전 문장" data-i18n-aria="aria.prev">◀ 이전 문장</button>
-        <button id="btn-next" aria-label="다음 문장" data-i18n-aria="aria.next">다음 문장 ▶</button>
+        <button id="btn-prev" aria-label="이전 문장" data-i18n="btn.prev">◀ 이전 문장</button>
+        <button id="btn-next" aria-label="다음 문장" data-i18n="btn.next">다음 문장 ▶</button>
       </div>
     </div>
     <div class="reading" id="reader" tabindex="0" aria-live="polite" aria-describedby="read-help">
@@ -253,6 +253,8 @@
       "btn.play": "▶ 소리로 읽기",
       "btn.stop": "❚❚ 멈춤",
       "btn.restart": "▶ 처음부터 읽기",
+      "btn.prev": "◀ 이전 문장",
+      "btn.next": "다음 문장 ▶",
       "aria.prev": "이전 문장",
       "aria.next": "다음 문장",
       "reader.empty": "예시 글을 고르거나 읽을 글을 붙여넣고 <strong>이 글로 읽기</strong>를 눌러 주세요.",
@@ -323,6 +325,8 @@
       "btn.play": "▶ Read aloud",
       "btn.stop": "❚❚ Pause",
       "btn.restart": "▶ Read from the top",
+      "btn.prev": "◀ Previous",
+      "btn.next": "Next ▶",
       "aria.prev": "Previous sentence",
       "aria.next": "Next sentence",
       "reader.empty": "Pick a sample or paste a text above, then press <strong>Read this text</strong>.",
@@ -578,7 +582,11 @@
     const found = Object.keys(GLOSSARY).filter(k=> text.includes(k)).slice(0,8);
     els.gloss.innerHTML = found.map(k=>`<button data-k="${escapeHtml(k)}">${escapeHtml(k)} · ${escapeHtml(GLOSSARY[k])}</button>`).join('');
     els.gloss.querySelectorAll('button').forEach(b=>{
-      b.addEventListener('click', ()=>{ els.dlgBody.innerHTML = `<strong>${escapeHtml(b.dataset.k)}</strong><br>${escapeHtml(GLOSSARY[b.dataset.k])}`; state.lastWord=b.dataset.k; state.lastRaw=b.dataset.k; setAddLabel(); els.dlg.showModal(); say(b.dataset.k); });
+      b.addEventListener('click', ()=>{
+        const clean = b.dataset.k;
+        els.dlgBody.innerHTML = `<strong>${escapeHtml(clean)}</strong><br>${escapeHtml(t('dlg.syl'))} · ${escapeHtml(clean.split('').join(' · '))}<br><strong>${escapeHtml(t('dlg.meaning'))}</strong> ${escapeHtml(GLOSSARY[clean])}`;
+        state.lastWord=clean; state.lastRaw=clean; setAddLabel(); els.dlg.showModal(); say(clean);
+      });
     });
   }
 
@@ -632,6 +640,9 @@
     document.querySelectorAll('[data-i18n-aria]').forEach(el=>{ el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
     document.querySelectorAll('[data-i18n-ph]').forEach(el=>{ el.setAttribute('placeholder', t(el.dataset.i18nPh)); });
     document.getElementById('btn-lang').textContent = t('btn.lang');
+    document.getElementById('btn-prev').setAttribute('aria-label', t('aria.prev'));
+    document.getElementById('btn-next').setAttribute('aria-label', t('aria.next'));
+    els.cardsMsg.textContent = '';
     updateSpeedLabel();
     updateGloss();
     renderCards();

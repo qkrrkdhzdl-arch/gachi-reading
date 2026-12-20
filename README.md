@@ -6,6 +6,11 @@
 - **Code:** this repository — one file, `index.html`, about 30 KB, no dependencies.
 - **Built for:** ConstructEd 2026.
 
+![Reading view](docs/screenshots/01-reading.png)
+![Word dialog with syllable split and meaning](docs/screenshots/02-word-dialog.png)
+![Word cards collected while reading](docs/screenshots/03-word-cards.png)
+![English interface](docs/screenshots/04-english.png)
+
 ---
 
 ## The problem
