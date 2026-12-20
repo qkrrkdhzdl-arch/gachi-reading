@@ -4,6 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>같이읽기 — 소리로 따라 읽는 읽기 도우미</title>
+<meta name="description" content="같이읽기 (Gachi Reading) — a single-file reading scaffold for Korean learners: readable typography, read-aloud, syllable split and word cards. Works offline, no account, nothing sent." />
 <style>
   :root{
     --bg:#fbfaf7; --fg:#1b1b1b; --muted:#5c5c5c; --line:#d9d5cc;
@@ -18,6 +19,7 @@
   body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font-family);
        font-size:calc(1rem * var(--font-scale));line-height:var(--line-height);letter-spacing:var(--letter);}
   a{color:var(--accent)}
+  button:focus-visible, a:focus-visible, textarea:focus-visible, [tabindex]:focus-visible, input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
   .skip{position:absolute;left:-9999px}
   .skip:focus{left:1rem;top:1rem;background:var(--accent);color:#fff;padding:.6rem 1rem;border-radius:.5rem;z-index:50}
   header{border-bottom:1px solid var(--line);padding:1rem 1.25rem;display:flex;gap:1rem;align-items:center;flex-wrap:wrap}
@@ -56,8 +58,15 @@
   .card h3{margin:.1rem 0 .4rem;font-size:1em}
   .card p{margin:0;color:var(--muted);font-size:.88em}
   .kbd{font-family:ui-monospace,monospace;border:1px solid var(--line);border-radius:.35rem;padding:.05rem .35rem;font-size:.85em}
+  .cards{list-style:none;margin:.6rem 0 0;padding:0;display:grid;gap:.6rem}
+  .cards li{border:1px solid var(--line);border-radius:.7rem;padding:.6rem .8rem;display:flex;gap:.5rem;align-items:flex-start;flex-wrap:wrap}
+  .cards .c-main{flex:1 1 12rem;min-width:0}
+  .cards .c-word{font-weight:700}
+  .cards .c-syl{color:var(--muted);font-size:.9em;margin-left:.35rem}
+  .cards .c-mean{margin:.2rem 0 0;font-size:.9em}
+  .cards li button{min-height:36px;padding:.25rem .6rem;font-size:.82em}
   @media print{
-    header .row, .panel.controls, .panel.input, dialog{display:none!important}
+    header .row, .panel.controls, .panel.input, dialog, #cards-panel .row{display:none!important}
     body{--font-scale:1.25;--line-height:2.1}
     .reading{border:0;padding:0}
   }
@@ -65,66 +74,75 @@
 </style>
 </head>
 <body>
-<a class="skip" href="#reader">본문으로 바로 가기</a>
+<a class="skip" href="#reader" data-i18n="skip">본문으로 바로 가기</a>
 
 <header>
   <div>
-    <h1>같이읽기</h1>
-    <p>글을 소리로 따라 읽고, 모르는 낱말을 그 자리에서 확인하는 읽기 도우미</p>
+    <h1 data-i18n="app.title">같이읽기</h1>
+    <p data-i18n="app.sub">글을 소리로 따라 읽고, 모르는 낱말을 그 자리에서 확인하는 읽기 도우미</p>
   </div>
   <div class="row" style="margin-left:auto">
-    <button id="btn-contrast" aria-pressed="false">고대비</button>
-    <button id="btn-dark" aria-pressed="false">어두운 화면</button>
-    <button id="btn-print">큰 글씨로 인쇄</button>
+    <button id="btn-lang" aria-label="Language / 언어">English</button>
+    <button id="btn-contrast" aria-pressed="false" data-i18n="btn.contrast">고대비</button>
+    <button id="btn-dark" aria-pressed="false" data-i18n="btn.dark">어두운 화면</button>
+    <button id="btn-print" data-i18n="btn.print">큰 글씨로 인쇄</button>
   </div>
 </header>
 
 <main>
   <section class="panel input" aria-labelledby="input-h">
-    <h2 id="input-h" style="font-size:1em;margin:.1rem 0 .6rem">1. 읽을 글 넣기</h2>
-    <label for="source">글을 붙여넣거나 아래 예시를 고르세요. 입력한 글은 서버로 전송되지 않고 이 기기에만 저장됩니다.</label>
-    <textarea id="source" aria-describedby="source-help" placeholder="여기에 읽을 글을 붙여넣으세요."></textarea>
-    <p id="source-help" class="status">인터넷이 끊겨도 이미 연 화면은 그대로 쓸 수 있습니다.</p>
+    <h2 id="input-h" style="font-size:1em;margin:.1rem 0 .6rem" data-i18n="h.input">1. 읽을 글 넣기</h2>
+    <label for="source" data-i18n="label.source">글을 붙여넣거나 아래 예시를 고르세요. 입력한 글은 서버로 전송되지 않고 이 기기에만 저장됩니다.</label>
+    <textarea id="source" aria-describedby="source-help" data-i18n-ph="ph.source" placeholder="여기에 읽을 글을 붙여넣으세요."></textarea>
+    <p id="source-help" class="status" data-i18n="help.source">인터넷이 끊겨도 이미 연 화면은 그대로 쓸 수 있습니다.</p>
     <div class="row" style="margin-top:.6rem">
-      <button class="primary" id="btn-load">이 글로 읽기</button>
-      <button data-sample="0">예시 · 초등 사회</button>
-      <button data-sample="1">예시 · 중학 과학</button>
-      <button data-sample="2">예시 · 한국사</button>
-      <button id="btn-clear">지우기</button>
+      <button class="primary" id="btn-load" data-i18n="btn.load">이 글로 읽기</button>
+      <button data-sample="0" data-i18n="sample.0">예시 · 초등 사회</button>
+      <button data-sample="1" data-i18n="sample.1">예시 · 중학 과학</button>
+      <button data-sample="2" data-i18n="sample.2">예시 · 한국사</button>
+      <button id="btn-clear" data-i18n="btn.clear">지우기</button>
     </div>
   </section>
 
   <section class="panel controls" aria-labelledby="ctrl-h">
-    <h2 id="ctrl-h" style="font-size:1em;margin:.1rem 0 .6rem">2. 읽기 편하게 맞추기</h2>
+    <h2 id="ctrl-h" style="font-size:1em;margin:.1rem 0 .6rem" data-i18n="h.controls">2. 읽기 편하게 맞추기</h2>
     <div class="toolbar">
       <div class="field">
-        <label for="scale">글자 크기 <output id="scale-out">100%</output></label>
-        <input id="scale" type="range" min="90" max="220" step="10" value="100" aria-describedby="scale-out">
-      </div>
-      <div class="field">
-        <label for="lh">줄 간격 <output id="lh-out">1.9</output></label>
-        <input id="lh" type="range" min="15" max="30" step="1" value="19" aria-describedby="lh-out">
-      </div>
-      <div class="field">
-        <label for="ls">글자 사이 <output id="ls-out">0.01em</output></label>
-        <input id="ls" type="range" min="0" max="12" step="1" value="1" aria-describedby="ls-out">
-      </div>
-      <div class="field">
-        <label for="speed">읽는 속도 <output id="speed-out">보통</output></label>
-        <input id="speed" type="range" min="6" max="14" step="1" value="9" aria-describedby="speed-out">
-      </div>
-      <div class="field">
-        <label>글꼴</label>
+        <label data-i18n="lbl.preset">읽기 프로필</label>
         <div class="row">
-          <button id="btn-sans" aria-pressed="true">고딕</button>
-          <button id="btn-serif" aria-pressed="false">명조</button>
+          <button data-preset="easy" data-i18n="preset.easy">읽기 편하게</button>
+          <button data-preset="big" data-i18n="preset.big">큰 글씨</button>
+          <button data-preset="basic" data-i18n="preset.basic">기본</button>
         </div>
       </div>
       <div class="field">
-        <label>읽기 도움</label>
+        <label for="scale"><span data-i18n="lbl.scale">글자 크기</span> <output id="scale-out">100%</output></label>
+        <input id="scale" type="range" min="90" max="220" step="10" value="100" aria-describedby="scale-out">
+      </div>
+      <div class="field">
+        <label for="lh"><span data-i18n="lbl.lh">줄 간격</span> <output id="lh-out">1.9</output></label>
+        <input id="lh" type="range" min="15" max="30" step="1" value="19" aria-describedby="lh-out">
+      </div>
+      <div class="field">
+        <label for="ls"><span data-i18n="lbl.ls">글자 사이</span> <output id="ls-out">0.01em</output></label>
+        <input id="ls" type="range" min="0" max="12" step="1" value="1" aria-describedby="ls-out">
+      </div>
+      <div class="field">
+        <label for="speed"><span data-i18n="lbl.speed">읽는 속도</span> <output id="speed-out">보통</output></label>
+        <input id="speed" type="range" min="6" max="14" step="1" value="9" aria-describedby="speed-out">
+      </div>
+      <div class="field">
+        <label data-i18n="lbl.font">글꼴</label>
         <div class="row">
-          <button id="btn-focus" aria-pressed="false">한 줄 강조</button>
-          <button id="btn-said" aria-pressed="false">읽은 곳 흐리게</button>
+          <button id="btn-sans" aria-pressed="true" data-i18n="btn.sans">고딕</button>
+          <button id="btn-serif" aria-pressed="false" data-i18n="btn.serif">명조</button>
+        </div>
+      </div>
+      <div class="field">
+        <label data-i18n="lbl.help">읽기 도움</label>
+        <div class="row">
+          <button id="btn-focus" aria-pressed="false" data-i18n="btn.focus">한 줄 강조</button>
+          <button id="btn-said" aria-pressed="false" data-i18n="btn.said">읽은 곳 흐리게</button>
         </div>
       </div>
     </div>
@@ -132,36 +150,49 @@
 
   <section class="panel" aria-labelledby="reader-h">
     <div class="row" style="justify-content:space-between">
-      <h2 id="reader-h" style="font-size:1em;margin:.1rem 0">3. 같이 읽기</h2>
+      <h2 id="reader-h" style="font-size:1em;margin:.1rem 0" data-i18n="h.reader">3. 같이 읽기</h2>
       <div class="row">
-        <button class="primary" id="btn-play" aria-keyshortcuts="Space">▶ 소리로 읽기</button>
-        <button id="btn-prev" aria-label="이전 문장">◀ 이전 문장</button>
-        <button id="btn-next" aria-label="다음 문장">다음 문장 ▶</button>
+        <button class="primary" id="btn-play" aria-keyshortcuts="Space" data-i18n="btn.play">▶ 소리로 읽기</button>
+        <button id="btn-prev" aria-label="이전 문장" data-i18n-aria="aria.prev">◀ 이전 문장</button>
+        <button id="btn-next" aria-label="다음 문장" data-i18n-aria="aria.next">다음 문장 ▶</button>
       </div>
     </div>
     <div class="reading" id="reader" tabindex="0" aria-live="polite" aria-describedby="read-help">
       <p id="text">예시 글을 고르거나 읽을 글을 붙여넣고 <strong>이 글로 읽기</strong>를 눌러 주세요.</p>
     </div>
     <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bar"><div></div></div>
-    <p class="status" id="read-help">낱말을 누르면 음절로 나누어 보여 주고 그 낱말만 읽어 줍니다. <span class="kbd">Space</span> 재생·멈춤, <span class="kbd">←</span> <span class="kbd">→</span> 문장 이동.</p>
-    <div class="gloss" id="gloss" aria-label="어려운 낱말"></div>
+    <p class="status" id="read-help" data-i18n-html="read.help">낱말을 누르면 음절로 나누어 보여 주고 그 낱말만 읽어 줍니다. <span class="kbd">Space</span> 재생·멈춤, <span class="kbd">←</span> <span class="kbd">→</span> 문장 이동.</p>
+    <div class="gloss" id="gloss" aria-label="어려운 낱말" data-i18n-aria="gloss.label"></div>
+  </section>
+
+  <section class="panel" id="cards-panel" aria-labelledby="cards-h">
+    <div class="row" style="justify-content:space-between">
+      <h2 id="cards-h" style="font-size:1em;margin:.1rem 0" data-i18n="h.cards">4. 모은 낱말</h2>
+      <div class="row">
+        <button id="cards-copy" data-i18n="cards.copy">목록 복사</button>
+        <button id="cards-clear" data-i18n="cards.clear">모두 지우기</button>
+      </div>
+    </div>
+    <p id="cards-empty" class="status" data-i18n="cards.empty">읽다가 모르는 낱말을 누르고 [낱말 카드에 담기]를 누르면 여기에 쌓입니다.</p>
+    <ul id="cards-list" class="cards"></ul>
+    <p id="cards-msg" class="status" role="status" aria-live="polite"></p>
   </section>
 
   <section class="panel" aria-labelledby="why-h">
-    <h2 id="why-h" style="font-size:1em;margin:.1rem 0 .6rem">이 도구가 여는 문</h2>
+    <h2 id="why-h" style="font-size:1em;margin:.1rem 0 .6rem" data-i18n="h.why">이 도구가 여는 문</h2>
     <div class="card-grid">
-      <div class="card"><h3>읽기 어려움</h3><p>글자를 크게, 줄을 넓게, 읽는 곳을 표시해 눈이 줄을 놓치지 않게 합니다. 난독 경험이 있는 학습자에게 필요한 조정입니다.</p></div>
-      <div class="card"><h3>소리로 듣기</h3><p>기기에 내장된 음성 합성을 써서 문장 단위로 읽어 줍니다. 별도 앱이나 결제가 필요 없습니다.</p></div>
-      <div class="card"><h3>낮은 사양·끊긴 연결</h3><p>모든 화면이 한 파일에서 동작하고 바깥 자원을 불러오지 않습니다. 오래된 휴대폰에서도 열리고, 한 번 열면 오프라인에서도 읽힙니다.</p></div>
-      <div class="card"><h3>키보드·화면 읽기</h3><p>모든 조작을 키보드로 할 수 있고, 상태 변화는 화면 읽기 프로그램에 알립니다.</p></div>
+      <div class="card"><h3 data-i18n="why.1.h">읽기 어려움</h3><p data-i18n="why.1.p">글자를 크게, 줄을 넓게, 읽는 곳을 표시해 눈이 줄을 놓치지 않게 합니다. 난독 경험이 있는 학습자에게 필요한 조정입니다.</p></div>
+      <div class="card"><h3 data-i18n="why.2.h">소리로 듣기</h3><p data-i18n="why.2.p">기기에 내장된 음성 합성을 써서 문장 단위로 읽어 줍니다. 별도 앱이나 결제가 필요 없습니다.</p></div>
+      <div class="card"><h3 data-i18n="why.3.h">낮은 사양·끊긴 연결</h3><p data-i18n="why.3.p">모든 화면이 한 파일에서 동작하고 바깥 자원을 불러오지 않습니다. 오래된 휴대폰에서도 열리고, 한 번 열면 오프라인에서도 읽힙니다.</p></div>
+      <div class="card"><h3 data-i18n="why.4.h">키보드·화면 읽기</h3><p data-i18n="why.4.p">모든 조작을 키보드로 할 수 있고, 상태 변화는 화면 읽기 프로그램에 알립니다.</p></div>
     </div>
   </section>
 </main>
 
 <dialog id="word-dialog" aria-labelledby="word-title">
-  <h2 id="word-title" style="margin:.1rem 0 .5rem;font-size:1.05em">낱말 살펴보기</h2>
+  <h2 id="word-title" style="margin:.1rem 0 .5rem;font-size:1.05em" data-i18n="dlg.title">낱말 살펴보기</h2>
   <p id="word-body" style="margin:.2rem 0 .8rem"></p>
-  <div class="row"><button class="primary" id="word-say">다시 듣기</button><button id="word-close">닫기</button></div>
+  <div class="row"><button class="primary" id="word-say" data-i18n="dlg.say">다시 듣기</button><button id="word-add" data-i18n="dlg.add">＋ 낱말 카드에 담기</button><button id="word-close" data-i18n="dlg.close">닫기</button></div>
 </dialog>
 
 <script>
@@ -184,6 +215,153 @@
     "공공":"사회 전체가 함께 쓰고 누리는 것"
   };
 
+  const I18N = {
+    ko: {
+      "doc.title": "같이읽기 — 소리로 따라 읽는 읽기 도우미",
+      "skip": "본문으로 바로 가기",
+      "app.title": "같이읽기",
+      "app.sub": "글을 소리로 따라 읽고, 모르는 낱말을 그 자리에서 확인하는 읽기 도우미",
+      "btn.lang": "English",
+      "btn.contrast": "고대비",
+      "btn.dark": "어두운 화면",
+      "btn.print": "큰 글씨로 인쇄",
+      "h.input": "1. 읽을 글 넣기",
+      "label.source": "글을 붙여넣거나 아래 예시를 고르세요. 입력한 글은 서버로 전송되지 않고 이 기기에만 저장됩니다.",
+      "ph.source": "여기에 읽을 글을 붙여넣으세요.",
+      "help.source": "인터넷이 끊겨도 이미 연 화면은 그대로 쓸 수 있습니다.",
+      "btn.load": "이 글로 읽기",
+      "sample.0": "예시 · 초등 사회",
+      "sample.1": "예시 · 중학 과학",
+      "sample.2": "예시 · 한국사",
+      "btn.clear": "지우기",
+      "h.controls": "2. 읽기 편하게 맞추기",
+      "lbl.preset": "읽기 프로필",
+      "preset.easy": "읽기 편하게",
+      "preset.big": "큰 글씨",
+      "preset.basic": "기본",
+      "lbl.scale": "글자 크기",
+      "lbl.lh": "줄 간격",
+      "lbl.ls": "글자 사이",
+      "lbl.speed": "읽는 속도",
+      "lbl.font": "글꼴",
+      "btn.sans": "고딕",
+      "btn.serif": "명조",
+      "lbl.help": "읽기 도움",
+      "btn.focus": "한 줄 강조",
+      "btn.said": "읽은 곳 흐리게",
+      "h.reader": "3. 같이 읽기",
+      "btn.play": "▶ 소리로 읽기",
+      "btn.stop": "❚❚ 멈춤",
+      "btn.restart": "▶ 처음부터 읽기",
+      "aria.prev": "이전 문장",
+      "aria.next": "다음 문장",
+      "reader.empty": "예시 글을 고르거나 읽을 글을 붙여넣고 <strong>이 글로 읽기</strong>를 눌러 주세요.",
+      "read.help": "낱말을 누르면 음절로 나누어 보여 주고 그 낱말만 읽어 줍니다. <span class=\"kbd\">Space</span> 재생·멈춤, <span class=\"kbd\">←</span> <span class=\"kbd\">→</span> 문장 이동.",
+      "gloss.label": "어려운 낱말",
+      "h.cards": "4. 모은 낱말",
+      "cards.copy": "목록 복사",
+      "cards.clear": "모두 지우기",
+      "cards.empty": "읽다가 모르는 낱말을 누르고 [낱말 카드에 담기]를 누르면 여기에 쌓입니다.",
+      "cards.copy.done": "낱말 목록을 복사했습니다.",
+      "cards.added": "낱말 카드에 담았습니다.",
+      "cards.say": "듣기",
+      "cards.del": "빼기",
+      "h.why": "이 도구가 여는 문",
+      "why.1.h": "읽기 어려움",
+      "why.1.p": "글자를 크게, 줄을 넓게, 읽는 곳을 표시해 눈이 줄을 놓치지 않게 합니다. 난독 경험이 있는 학습자에게 필요한 조정입니다.",
+      "why.2.h": "소리로 듣기",
+      "why.2.p": "기기에 내장된 음성 합성을 써서 문장 단위로 읽어 줍니다. 별도 앱이나 결제가 필요 없습니다.",
+      "why.3.h": "낮은 사양·끊긴 연결",
+      "why.3.p": "모든 화면이 한 파일에서 동작하고 바깥 자원을 불러오지 않습니다. 오래된 휴대폰에서도 열리고, 한 번 열면 오프라인에서도 읽힙니다.",
+      "why.4.h": "키보드·화면 읽기",
+      "why.4.p": "모든 조작을 키보드로 할 수 있고, 상태 변화는 화면 읽기 프로그램에 알립니다.",
+      "dlg.title": "낱말 살펴보기",
+      "dlg.say": "다시 듣기",
+      "dlg.add": "＋ 낱말 카드에 담기",
+      "dlg.added": "✓ 담았습니다",
+      "dlg.close": "닫기",
+      "dlg.syl": "음절",
+      "dlg.meaning": "뜻",
+      "speed.slow": "느리게",
+      "speed.normal": "보통",
+      "speed.fast": "빠르게"
+    },
+    en: {
+      "doc.title": "Gachi Reading — a reading scaffold that reads along with you",
+      "skip": "Skip to the reading area",
+      "app.title": "같이읽기 · Gachi Reading",
+      "app.sub": "A reading aid that reads aloud with you and unpacks unfamiliar words right on the page.",
+      "btn.lang": "한국어",
+      "btn.contrast": "High contrast",
+      "btn.dark": "Dark mode",
+      "btn.print": "Print large",
+      "h.input": "1. Put in a text",
+      "label.source": "Paste a text or pick a sample below. What you type is never sent to a server — it stays on this device only.",
+      "ph.source": "Paste the text to read here.",
+      "help.source": "Once the page is open it keeps working even without an internet connection.",
+      "btn.load": "Read this text",
+      "sample.0": "Sample · primary social studies",
+      "sample.1": "Sample · middle school science",
+      "sample.2": "Sample · Korean history",
+      "btn.clear": "Clear",
+      "h.controls": "2. Fit the page to the reader",
+      "lbl.preset": "Reading profile",
+      "preset.easy": "Easy to read",
+      "preset.big": "Large print",
+      "preset.basic": "Default",
+      "lbl.scale": "Text size",
+      "lbl.lh": "Line spacing",
+      "lbl.ls": "Letter spacing",
+      "lbl.speed": "Reading pace",
+      "lbl.font": "Typeface",
+      "btn.sans": "Sans",
+      "btn.serif": "Serif",
+      "lbl.help": "Reading aids",
+      "btn.focus": "Highlight the line",
+      "btn.said": "Dim what was read",
+      "h.reader": "3. Read together",
+      "btn.play": "▶ Read aloud",
+      "btn.stop": "❚❚ Pause",
+      "btn.restart": "▶ Read from the top",
+      "aria.prev": "Previous sentence",
+      "aria.next": "Next sentence",
+      "reader.empty": "Pick a sample or paste a text above, then press <strong>Read this text</strong>.",
+      "read.help": "Tap any word to see it split into syllables and hear just that word. <span class=\"kbd\">Space</span> play/pause, <span class=\"kbd\">←</span> <span class=\"kbd\">→</span> move between sentences.",
+      "gloss.label": "Difficult words",
+      "h.cards": "4. Word cards",
+      "cards.copy": "Copy list",
+      "cards.clear": "Clear all",
+      "cards.empty": "Tap a word while reading and choose [Put on a word card] — the words you collect show up here.",
+      "cards.copy.done": "Word list copied.",
+      "cards.added": "Added to your word cards.",
+      "cards.say": "Listen",
+      "cards.del": "Remove",
+      "h.why": "What this tool opens",
+      "why.1.h": "Reading difficulty",
+      "why.1.p": "Bigger letters, wider lines and a marked line keep the eye from losing its place — the adjustments readers with dyslexia often need.",
+      "why.2.h": "Listening instead",
+      "why.2.p": "Reads sentence by sentence with the speech engine already built into the device. No extra app, no subscription.",
+      "why.3.h": "Low-spec devices, broken connections",
+      "why.3.p": "Everything runs from a single file and loads nothing from outside. It opens on old phones and, once opened, keeps reading offline.",
+      "why.4.h": "Keyboard and screen readers",
+      "why.4.p": "Every control works from the keyboard, and state changes are announced to screen readers.",
+      "dlg.title": "Look at the word",
+      "dlg.say": "Hear it again",
+      "dlg.add": "＋ Put on a word card",
+      "dlg.added": "✓ Added",
+      "dlg.close": "Close",
+      "dlg.syl": "Syllables",
+      "dlg.meaning": "Meaning",
+      "speed.slow": "Slow",
+      "speed.normal": "Normal",
+      "speed.fast": "Fast"
+    }
+  };
+
+  let LANG = 'ko';
+  try { const l = localStorage.getItem('gachi-reading-lang'); if(l === 'en') LANG = 'en'; } catch(e){}
+  function t(key){ const d = I18N[LANG] || I18N.ko; return (key in d) ? d[key] : (I18N.ko[key] || key); }
+
   const els = {
     source: document.getElementById('source'),
     text: document.getElementById('text'),
@@ -195,16 +373,40 @@
     gloss: document.getElementById('gloss'),
     dlg: document.getElementById('word-dialog'),
     dlgBody: document.getElementById('word-body'),
-    dlgSay: document.getElementById('word-say')
+    dlgSay: document.getElementById('word-say'),
+    dlgAdd: document.getElementById('word-add'),
+    cardsList: document.getElementById('cards-list'),
+    cardsEmpty: document.getElementById('cards-empty'),
+    cardsMsg: document.getElementById('cards-msg'),
+    scale: document.getElementById('scale'),
+    lh: document.getElementById('lh'),
+    ls: document.getElementById('ls'),
+    speed: document.getElementById('speed'),
+    focus: document.getElementById('btn-focus'),
+    said: document.getElementById('btn-said'),
+    sans: document.getElementById('btn-sans'),
+    serif: document.getElementById('btn-serif')
   };
 
-  const state = { sentences:[], si:0, words:[], wi:0, playing:false, utter:null, lastWord:null };
+  const state = { sentences:[], si:0, words:[], wi:0, playing:false, utter:null, lastWord:null, lastRaw:null, finished:false, cards:[] };
   const KEY = 'gachi-reading-v1';
+  const CARDS_KEY = 'gachi-reading-cards-v1';
 
   function save(){
     try{
       localStorage.setItem(KEY, JSON.stringify({src: els.source.value, si:state.si, wi:state.wi}));
     }catch(e){ /* private mode */ }
+  }
+  function saveCards(){
+    try{ localStorage.setItem(CARDS_KEY, JSON.stringify(state.cards)); }catch(e){}
+  }
+  function loadCards(){
+    try{
+      const raw = localStorage.getItem(CARDS_KEY);
+      if(!raw) return;
+      const arr = JSON.parse(raw);
+      if(Array.isArray(arr)) state.cards = arr.filter(c=> c && typeof c.w === 'string').slice(0, 100);
+    }catch(e){}
   }
   function load(){
     try{
@@ -228,6 +430,7 @@
     if(!text){ return; }
     state.sentences = splitSentences(text);
     state.si = Math.min(si, Math.max(0, state.sentences.length-1));
+    state.finished = false;
     render();
     highlight(state.si, wi, false);
     save();
@@ -265,7 +468,7 @@
     if(target){
       target.classList.add('current');
       if(scroll) target.scrollIntoView({block:'center', behavior:'smooth'});
-      if(document.getElementById('btn-focus').getAttribute('aria-pressed')==='true'){
+      if(els.focus.getAttribute('aria-pressed')==='true'){
         words.forEach(w=>w.classList.remove('focusline'));
         target.classList.add('focusline');
       }
@@ -274,23 +477,27 @@
   }
 
   function markSaid(){
-    if(document.getElementById('btn-said').getAttribute('aria-pressed')!=='true') return;
+    if(els.said.getAttribute('aria-pressed')!=='true') return;
     els.text.querySelectorAll('.w').forEach(w=>{
       const s = Number(w.dataset.s);
       if(s < state.si) w.classList.add('said');
     });
   }
 
+  function setPlayLabel(kind){
+    els.play.textContent = t(kind === 'stop' ? 'btn.stop' : kind === 'restart' ? 'btn.restart' : 'btn.play');
+  }
+
   function speakCurrent(){
     if(!('speechSynthesis' in window)){
-      els.play.textContent = '이 브라우저는 소리 읽기를 지원하지 않습니다';
+      els.play.textContent = LANG === 'en' ? 'This browser has no speech engine' : '이 브라우저는 소리 읽기를 지원하지 않습니다';
       els.play.disabled = true; return;
     }
     const s = state.sentences[state.si];
     if(!s){ stop(); return; }
     const u = new SpeechSynthesisUtterance(s);
     u.lang = 'ko-KR';
-    u.rate = Number(document.getElementById('speed').value)/10;
+    u.rate = Number(els.speed.value)/10;
     u.onboundary = (ev)=>{
       if(ev.name !== 'word') return;
       const before = s.slice(0, ev.charIndex);
@@ -304,11 +511,12 @@
         state.si++; state.wi = 0; highlight(state.si, 0, true); save();
         speakCurrent();
       }else{
-        state.playing = false; els.play.textContent = '▶ 처음부터 읽기';
+        state.playing = false; state.finished = true;
+        setPlayLabel('restart');
         state.si = 0; state.wi = 0; highlight(0,0,true); save();
       }
     };
-    u.onerror = ()=>{ state.playing=false; els.play.textContent='▶ 소리로 읽기'; };
+    u.onerror = ()=>{ state.playing=false; setPlayLabel('play'); };
     state.utter = u;
     window.speechSynthesis.cancel();
     window.speechSynthesis.speak(u);
@@ -318,13 +526,14 @@
     if(!state.sentences.length){ els.source.focus(); return; }
     if(!('speechSynthesis' in window)){ speakCurrent(); return; }
     state.playing = true;
-    els.play.textContent = '❚❚ 멈춤';
+    state.finished = false;
+    setPlayLabel('stop');
     window.speechSynthesis.cancel();
     speakCurrent();
   }
   function stop(){
     state.playing = false;
-    els.play.textContent = '▶ 소리로 읽기';
+    setPlayLabel(state.finished ? 'restart' : 'play');
     if('speechSynthesis' in window) window.speechSynthesis.cancel();
   }
 
@@ -337,16 +546,21 @@
     if(state.playing){ window.speechSynthesis.cancel(); speakCurrent(); }
   }
 
+  function glossFor(clean){
+    const key = Object.keys(GLOSSARY).find(k=> clean.startsWith(k) || k.startsWith(clean));
+    return key ? GLOSSARY[key] : '';
+  }
+
   function openWord(span){
     const raw = span.textContent;
     const clean = raw.replace(/[^\uAC00-\uD7A3]/g,'');
     if(!clean) return;
     const syl = clean.split('').join(' · ');
-    let extra = '';
-    const key = Object.keys(GLOSSARY).find(k=> clean.startsWith(k) || k.startsWith(clean));
-    if(key) extra = `<br><strong>뜻</strong> ${escapeHtml(GLOSSARY[key])}`;
-    els.dlgBody.innerHTML = `<strong>${escapeHtml(raw)}</strong><br>음절 · ${escapeHtml(syl)}${extra}`;
+    const mean = glossFor(clean);
+    els.dlgBody.innerHTML = `<strong>${escapeHtml(raw)}</strong><br>${escapeHtml(t('dlg.syl'))} · ${escapeHtml(syl)}` + (mean ? `<br><strong>${escapeHtml(t('dlg.meaning'))}</strong> ${escapeHtml(mean)}` : '');
     state.lastWord = clean;
+    state.lastRaw = raw;
+    setAddLabel();
     els.dlg.showModal();
     say(clean);
   }
@@ -355,7 +569,7 @@
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(txt);
     u.lang = 'ko-KR';
-    u.rate = Math.max(0.6, Number(document.getElementById('speed').value)/12);
+    u.rate = Math.max(0.6, Number(els.speed.value)/12);
     window.speechSynthesis.speak(u);
   }
 
@@ -364,8 +578,71 @@
     const found = Object.keys(GLOSSARY).filter(k=> text.includes(k)).slice(0,8);
     els.gloss.innerHTML = found.map(k=>`<button data-k="${escapeHtml(k)}">${escapeHtml(k)} · ${escapeHtml(GLOSSARY[k])}</button>`).join('');
     els.gloss.querySelectorAll('button').forEach(b=>{
-      b.addEventListener('click', ()=>{ els.dlgBody.innerHTML = `<strong>${escapeHtml(b.dataset.k)}</strong><br>${escapeHtml(GLOSSARY[b.dataset.k])}`; state.lastWord=b.dataset.k; els.dlg.showModal(); say(b.dataset.k); });
+      b.addEventListener('click', ()=>{ els.dlgBody.innerHTML = `<strong>${escapeHtml(b.dataset.k)}</strong><br>${escapeHtml(GLOSSARY[b.dataset.k])}`; state.lastWord=b.dataset.k; state.lastRaw=b.dataset.k; setAddLabel(); els.dlg.showModal(); say(b.dataset.k); });
     });
+  }
+
+  // ── word cards ──────────────────────────────────────────────
+  function hasCard(w){ return state.cards.some(c=> c.w === w); }
+  function setAddLabel(){
+    els.dlgAdd.textContent = (state.lastWord && hasCard(state.lastWord)) ? t('dlg.added') : t('dlg.add');
+  }
+  function addCard(){
+    const w = state.lastWord;
+    if(!w) return;
+    if(!hasCard(w)){
+      state.cards.unshift({w: w, g: glossFor(w)});
+      if(state.cards.length > 100) state.cards.length = 100;
+      saveCards(); renderCards();
+      flash(t('cards.added'));
+    }
+    setAddLabel();
+  }
+  function flash(msg){ els.cardsMsg.textContent = msg; }
+  function renderCards(){
+    els.cardsEmpty.hidden = state.cards.length > 0;
+    els.cardsList.innerHTML = state.cards.map((c, i)=>{
+      const syl = c.w.split('').join(' · ');
+      return `<li><div class="c-main"><span class="c-word">${escapeHtml(c.w)}</span><span class="c-syl">${escapeHtml(syl)}</span>` +
+        (c.g ? `<p class="c-mean">${escapeHtml(c.g)}</p>` : '') +
+        `</div><button data-say="${i}">${escapeHtml(t('cards.say'))}</button><button data-del="${i}">${escapeHtml(t('cards.del'))}</button></li>`;
+    }).join('');
+    els.cardsList.querySelectorAll('button[data-say]').forEach(b=> b.addEventListener('click', ()=> say(state.cards[Number(b.dataset.say)].w)));
+    els.cardsList.querySelectorAll('button[data-del]').forEach(b=> b.addEventListener('click', ()=>{
+      state.cards.splice(Number(b.dataset.del), 1);
+      saveCards(); renderCards();
+    }));
+  }
+  async function copyCards(){
+    if(!state.cards.length){ flash(LANG === 'en' ? 'No word cards yet.' : '아직 모은 낱말이 없습니다.'); return; }
+    const lines = state.cards.map(c=> c.w + (c.g ? ' — ' + c.g : '')).join('\n');
+    try{ await navigator.clipboard.writeText(lines); flash(t('cards.copy.done')); }
+    catch(e){ flash(LANG === 'en' ? 'Could not copy automatically — select the list text instead.' : '자동 복사가 지원되지 않습니다. 목록을 직접 선택해 복사해 주세요.'); }
+  }
+  document.getElementById('cards-copy').addEventListener('click', copyCards);
+  document.getElementById('cards-clear').addEventListener('click', ()=>{ state.cards = []; saveCards(); renderCards(); flash(''); });
+
+  // ── language ────────────────────────────────────────────────
+  function applyLang(lang){
+    LANG = (lang === 'en') ? 'en' : 'ko';
+    document.documentElement.lang = LANG;
+    document.title = t('doc.title');
+    document.querySelectorAll('[data-i18n]').forEach(el=>{ el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-html]').forEach(el=>{ el.innerHTML = t(el.dataset.i18nHtml); });
+    document.querySelectorAll('[data-i18n-aria]').forEach(el=>{ el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+    document.querySelectorAll('[data-i18n-ph]').forEach(el=>{ el.setAttribute('placeholder', t(el.dataset.i18nPh)); });
+    document.getElementById('btn-lang').textContent = t('btn.lang');
+    updateSpeedLabel();
+    updateGloss();
+    renderCards();
+    setPlayLabel(state.playing ? 'stop' : (state.finished ? 'restart' : 'play'));
+    setAddLabel();
+    if(!state.sentences.length){ els.text.innerHTML = t('reader.empty'); }
+  }
+
+  function updateSpeedLabel(){
+    const v = Number(els.speed.value);
+    document.getElementById('speed-out').textContent = v<=7 ? t('speed.slow') : (v>=12 ? t('speed.fast') : t('speed.normal'));
   }
 
   // controls
@@ -376,48 +653,54 @@
   document.querySelectorAll('[data-sample]').forEach(b=>{
     b.addEventListener('click', ()=>{
       const s = SAMPLES[Number(b.dataset.sample)];
-      els.source.value = `${s.title}\n\n${s.text}`.replace(/^.*\n\n/,'');
       els.source.value = s.text;
       stop(); build(els.source.value, 0, 0);
       els.reader.focus();
     });
   });
   document.getElementById('btn-clear').addEventListener('click', ()=>{
-    stop(); els.source.value=''; els.text.textContent='읽을 글을 붙여넣고 [이 글로 읽기]를 눌러 주세요.';
+    stop(); els.source.value=''; state.finished=false; els.text.innerHTML = t('reader.empty');
     state.sentences=[]; state.si=0; els.gloss.innerHTML=''; updateBar(); save();
   });
   els.play.addEventListener('click', ()=> state.playing ? stop() : play());
   els.next.addEventListener('click', ()=> move(1));
   els.prev.addEventListener('click', ()=> move(-1));
 
-  const scale = document.getElementById('scale'), lh = document.getElementById('lh'), ls = document.getElementById('ls'), speed = document.getElementById('speed');
-  scale.addEventListener('input', ()=>{
-    document.documentElement.style.setProperty('--font-scale', scale.value/100);
-    document.getElementById('scale-out').textContent = scale.value+'%';
+  els.scale.addEventListener('input', ()=>{
+    document.documentElement.style.setProperty('--font-scale', els.scale.value/100);
+    document.getElementById('scale-out').textContent = els.scale.value+'%';
   });
-  lh.addEventListener('input', ()=>{
-    document.documentElement.style.setProperty('--line-height', (lh.value/10).toFixed(1));
-    document.getElementById('lh-out').textContent = (lh.value/10).toFixed(1);
+  els.lh.addEventListener('input', ()=>{
+    document.documentElement.style.setProperty('--line-height', (els.lh.value/10).toFixed(1));
+    document.getElementById('lh-out').textContent = (els.lh.value/10).toFixed(1);
   });
-  ls.addEventListener('input', ()=>{
-    document.documentElement.style.setProperty('--letter', (ls.value/100)+'em');
-    document.getElementById('ls-out').textContent = (ls.value/100)+'em';
+  els.ls.addEventListener('input', ()=>{
+    document.documentElement.style.setProperty('--letter', (els.ls.value/100)+'em');
+    document.getElementById('ls-out').textContent = (els.ls.value/100)+'em';
   });
-  speed.addEventListener('input', ()=>{
-    const v = Number(speed.value);
-    document.getElementById('speed-out').textContent = v<=7?'느리게':(v>=12?'빠르게':'보통');
+  els.speed.addEventListener('input', updateSpeedLabel);
+
+  function setFont(which){
+    document.documentElement.dataset.font = which;
+    els.sans.setAttribute('aria-pressed', String(which === 'sans'));
+    els.serif.setAttribute('aria-pressed', String(which === 'serif'));
+  }
+  function setRange(el, v){ el.value = String(v); el.dispatchEvent(new Event('input', {bubbles:true})); }
+  const PRESETS = {
+    basic: {scale:100, lh:19, ls:1, speed:9, font:'sans'},
+    easy:  {scale:120, lh:25, ls:3, speed:8, font:'sans'},
+    big:   {scale:170, lh:22, ls:1, speed:9, font:'sans'}
+  };
+  document.querySelectorAll('[data-preset]').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      const p = PRESETS[b.dataset.preset]; if(!p) return;
+      setRange(els.scale, p.scale); setRange(els.lh, p.lh); setRange(els.ls, p.ls); setRange(els.speed, p.speed);
+      setFont(p.font);
+    });
   });
 
-  document.getElementById('btn-sans').addEventListener('click', (e)=>{
-    document.documentElement.dataset.font='sans';
-    e.target.setAttribute('aria-pressed','true');
-    document.getElementById('btn-serif').setAttribute('aria-pressed','false');
-  });
-  document.getElementById('btn-serif').addEventListener('click', (e)=>{
-    document.documentElement.dataset.font='serif';
-    e.target.setAttribute('aria-pressed','true');
-    document.getElementById('btn-sans').setAttribute('aria-pressed','false');
-  });
+  els.sans.addEventListener('click', ()=> setFont('sans'));
+  els.serif.addEventListener('click', ()=> setFont('serif'));
   document.getElementById('btn-contrast').addEventListener('click', (e)=>{
     const on = document.documentElement.dataset.contrast!=='high';
     document.documentElement.dataset.contrast = on?'high':'normal';
@@ -428,13 +711,13 @@
     document.documentElement.dataset.theme = on?'dark':'light';
     e.target.setAttribute('aria-pressed', String(on));
   });
-  document.getElementById('btn-focus').addEventListener('click', (e)=>{
+  els.focus.addEventListener('click', (e)=>{
     const on = e.target.getAttribute('aria-pressed')!=='true';
     e.target.setAttribute('aria-pressed', String(on));
     els.text.querySelectorAll('.focusline').forEach(w=>w.classList.remove('focusline'));
     if(on) highlight(state.si, state.wi, false);
   });
-  document.getElementById('btn-said').addEventListener('click', (e)=>{
+  els.said.addEventListener('click', (e)=>{
     const on = e.target.getAttribute('aria-pressed')!=='true';
     e.target.setAttribute('aria-pressed', String(on));
     if(!on) els.text.querySelectorAll('.said').forEach(w=>w.classList.remove('said'));
@@ -442,8 +725,15 @@
   });
   document.getElementById('btn-print').addEventListener('click', ()=> window.print());
 
+  document.getElementById('btn-lang').addEventListener('click', ()=>{
+    const next = LANG === 'ko' ? 'en' : 'ko';
+    try{ localStorage.setItem('gachi-reading-lang', next); }catch(e){}
+    applyLang(next);
+  });
+
   document.getElementById('word-close').addEventListener('click', ()=> els.dlg.close());
   els.dlgSay.addEventListener('click', ()=> { if(state.lastWord) say(state.lastWord); });
+  els.dlgAdd.addEventListener('click', addCard);
 
   document.addEventListener('keydown', (e)=>{
     const tag = (document.activeElement && document.activeElement.tagName) || '';
@@ -454,6 +744,8 @@
   });
 
   window.addEventListener('beforeunload', stop);
+  loadCards();
+  applyLang(LANG);
   load();
 })();
 </script>
