@@ -3,7 +3,7 @@
 **A reading scaffold that reads along with you.** One HTML file, no account, no install — for Korean learners who need the page to fit the reader instead of the other way round.
 
 - **Live:** https://qkrrkdhzdl-arch.github.io/gachi-reading/
-- **Code:** this repository — one file, `index.html`, about 30 KB, no dependencies.
+- **Code:** this repository — one file, `index.html`, under 40 KB, no dependencies.
 - **Built for:** ConstructEd 2026.
 
 ![Reading view](docs/screenshots/01-reading.png)
@@ -35,7 +35,7 @@ Gachi Reading takes the opposite route: if the tool is just a web page, then any
    - *highlight the line* and *dim what was read* — the two aids a reader reaches for when they lose their place
    - three one-tap **reading profiles** — *Easy to read*, *Large print*, *Default*
 3. **Read together.**
-   - reads aloud **sentence by sentence** with the speech engine already on the device (`ko-KR`), highlighting the word being spoken as it goes (Chrome / Edge give word-level highlighting; other browsers fall back to sentence-level)
+   - reads aloud **sentence by sentence** with the speech engine already on the device (`ko-KR`), highlighting the word being spoken as it goes (word-level highlighting relies on speech-boundary events, which Chrome and Edge report; where a browser does not report them the sentence is still read, only the word-by-word marker stands still)
    - sentence navigation with `←` `→`, play/pause with `Space`
    - tap any word: it is **split into syllables** (수 · 증 · 기) and read on its own; nine hard words in the samples also carry a short meaning
 4. **Collect words.** Any word you tap can go on a **word card** — word, syllables, meaning — and the list is kept on the device so a learner can come back to it. Copy the list as text in one press.
@@ -52,9 +52,13 @@ Gachi Reading takes the opposite route: if the tool is just a web page, then any
 | Body text on page (default) | 16.50 : 1 |
 | Muted text on page (default) | 6.41 : 1 |
 | White on accent (buttons) | 6.50 : 1 |
-| Text on highlight mark | 13.35 : 1 |
+| Text on highlight mark (default) | 13.35 : 1 |
 | Dark theme body / muted | 16.04 : 1 / 9.23 : 1 |
+| Dark theme text on highlight mark | 5.48 : 1 |
 | High-contrast theme body | 21.00 : 1 |
+| High-contrast text on accent soft | 19.56 : 1 |
+
+  The lowest of the nine measured pairs is 5.48 : 1 — above WCAG AA (4.5 : 1).
 
 - **Small and honest.** No AI, no model, no inference — the tool does four concrete things well and says what it does not do.
 
@@ -70,7 +74,7 @@ python3 tests/test_gachi.py <url>      # live site
 
 ## Limits
 
-- Speech quality depends on the device's Korean voice (`ko-KR`); on a device with no Korean voice pack, read-aloud is silent and only the layout/word aids remain. Chrome and Edge do word-level highlight; Firefox and Safari highlight at sentence level.
+- Speech quality depends on the device's Korean voice (`ko-KR`); on a device with no Korean voice pack, read-aloud is silent and only the layout/word aids remain. Word-level highlighting depends on boundary events from the browser; where those are not reported the sentence is still read aloud but the word marker does not advance.
 - The built-in glossary is nine words from the three samples. Any other word gets the syllable split and its own read-aloud, not a dictionary meaning.
 - The word cards and reading position stay on one device; there is no sync between devices.
 - The interface is Korean/English only.
